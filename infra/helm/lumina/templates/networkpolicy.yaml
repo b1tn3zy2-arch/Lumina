@@ -1,0 +1,33 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "lumina.fullname" . }}
+  labels:
+    {{- include "lumina.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "lumina.name" . }}-server
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ include "lumina.name" . }}-server
+      ports:
+        - port: {{ .Values.ports.http }}
+        - port: {{ .Values.ports.quic }}
+        - port: {{ .Values.ports.ws }}
+        - port: {{ .Values.ports.federation }}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ include "lumina.name" . }}-server
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - port: 5432  # PostgreSQL
+        - port: 6379  # Redis

@@ -1,0 +1,89 @@
+[package]
+name = "lumina-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lumina-core = { path = "../../libs/core" }
+
+# Async
+tokio = { workspace = true, features = ["fs", "net", "io-util"] }
+async-trait.workspace = true
+
+# Web framework
+axum = { workspace = true, features = ["multipart"] }
+tower.workspace = true
+tower-http = { workspace = true, features = ["cors", "trace", "limit", "auth", "set-header"] }
+
+# Database
+sqlx.workspace = true
+
+# Cache
+redis.workspace = true
+
+# Auth
+sha2.workspace = true
+hex.workspace = true
+ed25519-dalek.workspace = true
+rand.workspace = true
+pasetors.workspace = true
+hkdf.workspace = true
+subtle = "2"
+zeroize = { version = "1", features = ["derive"] }
+
+# Serialization
+serde.workspace = true
+serde_json.workspace = true
+prost = { workspace = true, features = ["derive"] }
+prost-types = "0.13"
+
+# Storage
+aws-sdk-s3 = "1"
+
+# Rate limiting
+governor.workspace = true
+
+# Observability
+tracing.workspace = true
+tracing-subscriber.workspace = true
+prometheus.workspace = true
+
+# Federation
+reqwest = { version = "0.12", features = ["rustls-tls", "json"] }
+
+# DNS SRV discovery
+hickory-resolver = "0.24"
+
+# WebSocket
+futures-util.workspace = true
+
+# Secrets
+secrecy = "0.10"
+
+# File logging
+tracing-appender = "0.2"
+
+# QUIC / WebTransport
+quinn = "0.11"
+rustls = "0.23"
+rustls-pemfile = "2"
+
+# Push encryption
+chacha20poly1305 = "0.10"
+p256 = "0.13"
+
+# Utilities
+uuid.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+clap = { version = "4", features = ["derive"] }
+once_cell = "1"
+base64 = "0.22"
+ciborium = "0.2"
+tokio-tungstenite = "0.24"
+
+[features]
+default = []
+sfu-mediasoup = []

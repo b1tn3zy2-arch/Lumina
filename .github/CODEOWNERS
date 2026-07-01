@@ -1,0 +1,39 @@
+# Lumina CODEOWNERS — automatic PR review assignments
+# Each line is a file pattern followed by one or more owners
+
+# Global owners (fallback)
+* @lumina/core-team
+
+# Server (Rust + Axum)
+/apps/server/ @lumina/server-team
+/libs/core/ @lumina/core-team
+
+# Desktop (Tauri + Leptos)
+/apps/desktop/ @lumina/desktop-team
+
+# Web (WASM + Leptos)
+/apps/web/ @lumina/web-team
+
+# iOS (Swift + Xcode)
+/apps/ios/ @lumina/ios-team
+
+# Android (Kotlin + Gradle)
+/apps/android/ @lumina/android-team
+
+# Infrastructure (Terraform, K8s, Docker)
+/infra/ @lumina/ops-team
+/docker-compose*.yml @lumina/ops-team
+/Dockerfile @lumina/ops-team
+
+# CI/CD
+/.github/ @lumina/ops-team @lumina/core-team
+
+# Documentation
+/docs/ @lumina/core-team
+/README.md @lumina/core-team
+/*.md @lumina/core-team
+
+# Security (critical — requires 2 approvals)
+/.github/CODEOWNERS @lumina/core-team @lumina/ops-team
+/Cargo.lock @lumina/core-team
+/config/ @lumina/ops-team

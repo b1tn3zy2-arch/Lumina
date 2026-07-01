@@ -1,0 +1,16 @@
+[package]
+name = "lumina-web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+lumina-core = { path = "../../libs/core" }
+wasm-bindgen = "0.2"
+console_error_panic_hook = "0.1"
+serde.workspace = true
+serde_json.workspace = true
+wasm-bindgen-futures = "0.4"

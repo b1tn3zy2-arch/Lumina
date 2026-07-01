@@ -1,0 +1,81 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: lumina-server
+  namespace: lumina
+  labels:
+    app: lumina-server
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+    - name: quic
+      port: 9443
+      targetPort: 9443
+      protocol: UDP
+    - name: ws
+      port: 9444
+      targetPort: 9444
+    - name: federation
+      port: 9445
+      targetPort: 9445
+      protocol: UDP
+  selector:
+    app: lumina-server
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lumina-push-relay
+  namespace: lumina
+  labels:
+    app: lumina-push-relay
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+  selector:
+    app: lumina-push-relay
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lumina-postgres
+  namespace: lumina
+spec:
+  type: ClusterIP
+  ports:
+    - port: 5432
+      targetPort: 5432
+  selector:
+    app: postgres
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lumina-redis
+  namespace: lumina
+spec:
+  type: ClusterIP
+  ports:
+    - port: 6379
+      targetPort: 6379
+  selector:
+    app: redis
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lumina-minio
+  namespace: lumina
+spec:
+  type: ClusterIP
+  ports:
+    - port: 9000
+      targetPort: 9000
+  selector:
+    app: minio

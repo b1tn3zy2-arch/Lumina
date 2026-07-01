@@ -1,0 +1,85 @@
+#cloud-config
+# Lumina server bootstrap — Ubuntu 24.04
+
+package_update: true
+package_upgrade: true
+
+packages:
+  - docker.io
+  - docker-compose-v2
+  - fail2ban
+  - ufw
+  - unattended-upgrades
+  - prometheus-node-exporter
+  - htop
+  - curl
+  - jq
+
+ssh_pwauth: false
+
+users:
+  - name: lumina
+    groups: docker
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ${ssh_key}
+    sudo: ALL=(ALL) NOPASSWD:ALL
+
+write_files:
+  - path: /etc/fail2ban/jail.local
+    content: |
+      [sshd]
+      enabled = true
+      port = 2222
+      maxretry = 5
+      bantime = 86400
+      findtime = 600
+
+  - path: /etc/ssh/sshd_config.d/hardening.conf
+    content: |
+      Port 2222
+      PermitRootLogin no
+      PasswordAuthentication no
+      PubkeyAuthentication yes
+      MaxAuthTries 3
+      ClientAliveInterval 300
+      ClientAliveCountMax 2
+
+  - path: /etc/sysctl.d/90-lumina.conf
+    content: |
+      net.ipv4.tcp_syncookies = 1
+      net.ipv4.tcp_tw_reuse = 1
+      net.ipv4.ip_local_port_range = 1024 65535
+      net.core.somaxconn = 65535
+      net.ipv4.tcp_max_syn_backlog = 65535
+      fs.file-max = 100000
+
+  - path: /etc/docker/daemon.json
+    content: |
+      {
+        "log-driver": "json-file",
+        "log-opts": {
+          "max-size": "10m",
+          "max-file": "3"
+        },
+        "iptables": true,
+        "live-restore": true
+      }
+
+runcmd:
+  - systemctl enable --now unattended-upgrades
+  - systemctl enable --now fail2ban
+  - systemctl restart sshd
+  - systemctl enable --now docker
+  - ufw default deny incoming
+  - ufw default allow outgoing
+  - ufw allow 2222/tcp comment 'SSH'
+  - ufw allow 443/tcp comment 'HTTPS'
+  - ufw allow 9443/udp comment 'WebTransport'
+  - ufw allow 9444/tcp comment 'WebSocket'
+  - ufw allow 80/tcp comment 'HTTP'
+  - ufw --force enable
+  - echo "LUMINA_DOMAIN=${domain}" >> /etc/environment
+  - mkdir -p /opt/lumina/{config,data,logs}
+  - chown -R lumina:lumina /opt/lumina
+  - reboot

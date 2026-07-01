@@ -1,0 +1,83 @@
+# Lumina Server — Helm values
+# Default values for lumina chart.
+# Override via: helm install -f values.prod.yaml
+
+replicaCount: 2
+
+image:
+  repository: ghcr.io/lumina/server
+  tag: latest
+  pullPolicy: Always
+
+domain: lumina.io
+
+ports:
+  http: 8080
+  quic: 9443
+  ws: 9444
+  federation: 9443
+
+database:
+  url: ""
+  poolSize: 20
+  maxConnections: 50
+
+redis:
+  url: ""
+  poolSize: 10
+
+s3:
+  endpoint: ""
+  bucket: lumina-media
+  region: eu-central-1
+  accessKey: ""
+  secretKey: ""
+
+push:
+  fcmKey: ""
+  apnsKey: ""
+  apnsTeamId: ""
+  apnsKeyId: ""
+
+tls:
+  enabled: true
+  certPath: /etc/lumina/certs/cert.pem
+  keyPath: /etc/lumina/certs/key.pem
+
+resources:
+  server:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+  pushRelay:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+serviceMonitor:
+  enabled: true
+  interval: 15s
+
+ingress:
+  enabled: true
+  annotations:
+    kubernetes.io/ingress.class: traefik
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  tls: true
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

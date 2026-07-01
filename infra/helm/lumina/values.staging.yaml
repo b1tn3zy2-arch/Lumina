@@ -1,0 +1,24 @@
+# Staging overrides
+replicaCount: 1
+
+domain: staging.lumina.io
+
+image:
+  tag: staging
+
+resources:
+  server:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+autoscaling:
+  enabled: false
+
+ingress:
+  enabled: true
+  annotations:
+    kubernetes.io/ingress.class: traefik

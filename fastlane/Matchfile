@@ -1,0 +1,10 @@
+# Lumina — Fastlane Match (iOS code signing)
+# https://docs.fastlane.tools/actions/match/
+
+git_url ENV["MATCH_REPO_URL"]
+git_branch "main"
+type "appstore"
+app_identifier ["io.lumina.app", "io.lumina.app.push"]
+username ENV["APPLE_ID"]
+team_id ENV["APPLE_TEAM_ID"]
+storage_mode "git"

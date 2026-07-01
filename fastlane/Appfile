@@ -1,0 +1,13 @@
+# Lumina — Fastlane Appfile
+
+for_platform :ios do
+  app_identifier "io.lumina.app"
+  apple_id ENV["APPLE_ID"]
+  team_id ENV["APPLE_TEAM_ID"]
+  itunes_connect_id ENV["APPLE_CONNECT_ID"]
+end
+
+for_platform :android do
+  json_key_file ENV["PLAY_STORE_JSON_KEY"]
+  package_name "io.lumina.app"
+end

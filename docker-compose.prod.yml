@@ -1,0 +1,308 @@
+# Lumina Server — Production Docker Compose
+# Phase 1: Single-server deployment with Caddy reverse proxy
+#
+# Usage:
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d
+#
+# Required env vars:
+#   DOMAIN, DB_PASS, MINIO_ACCESS_KEY, MINIO_SECRET_KEY
+#   FCM_KEY, APNS_KEY, APNS_TEAM_ID, APNS_KEY_ID (optional for push)
+
+volumes:
+  pgdata:
+  pgbackup:
+  redisdata:
+  miniodata:
+  caddy_data:
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "9443:9443"
+      - "9444:9444"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - ./config/certs:/etc/lumina/certs:ro
+    depends_on:
+      lumina-server:
+        condition: service_started
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  lumina-server:
+    image: ghcr.io/lumina/server:${IMAGE_TAG:-latest}
+    pull_policy: always
+    ports:
+      - "8080:8080"
+    environment:
+      LUMINA_DOMAIN: ${DOMAIN:-lumina.io}
+      LUMINA_DB_URL: postgres://lumina:${DB_PASS:?required}@postgres:5432/lumina
+      LUMINA_REDIS_URL: redis://redis:6379
+      LUMINA_S3_ENDPOINT: http://minio:9000
+      LUMINA_S3_BUCKET: lumina-media
+      LUMINA_S3_ACCESS_KEY: ${MINIO_ACCESS_KEY:?required}
+      LUMINA_S3_SECRET_KEY: ${MINIO_SECRET_KEY:?required}
+      LUMINA_TLS_ENABLED: "1"
+      LUMINA_QUIC_PORT: "9443"
+      LUMINA_WS_PORT: "9444"
+      LUMINA_HTTP_PORT: "8080"
+      LUMINA_PUSH_RELAY_ENABLED: "1"
+      LUMINA_FEDERATION_PORT: "9443"
+      LUMINA_ACCESS_LOG: /var/log/lumina/access.log
+      LUMINA_ERROR_LOG: /var/log/lumina/error.log
+      RUST_LOG: info,lumina_server=warn
+    volumes:
+      - ./data:/home/lumina/data
+      - ./config/certs:/etc/lumina/certs:ro
+      - ./logs:/var/log/lumina
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      minio:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2G
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  lumina-push-relay:
+    image: ghcr.io/lumina/server:${IMAGE_TAG:-latest}
+    pull_policy: always
+    ports:
+      - "9445:9445"
+    environment:
+      LUMINA_PUSH_RELAY_KEY: ${PUSH_RELAY_KEY:-}
+      LUMINA_FCM_KEY: ${FCM_KEY:-}
+      LUMINA_APNS_KEY: ${APNS_KEY:-}
+      LUMINA_APNS_KEY_ID: ${APNS_KEY_ID:-}
+      LUMINA_APNS_TEAM_ID: ${APNS_TEAM_ID:-}
+      LUMINA_PUSH_RELAY_PORT: "9445"
+      RUST_LOG: info
+    command: ["lumina-server", "--push-relay-only"]
+    depends_on:
+      - lumina-server
+    restart: unless-stopped
+    deploy:
+      replicas: 1
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  postgres:
+    image: postgres:16-alpine
+    shm_size: 256MB
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - pgbackup:/backup
+      - ./migrations:/docker-entrypoint-initdb.d
+    environment:
+      POSTGRES_DB: lumina
+      POSTGRES_USER: lumina
+      POSTGRES_PASSWORD: ${DB_PASS:?required}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lumina -d lumina"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  postgres-backup:
+    image: postgres:16-alpine
+    entrypoint: |
+      sh -c "
+      while true; do
+        DATE=\$(date +%Y%m%d_%H%M%S)
+        pg_dump -Fc -Z 9 -f /backup/lumina_\$DATE.dump lumina
+        find /backup -name 'lumina_*.dump' -mtime +30 -delete
+        sleep 86400
+      done
+      "
+    volumes:
+      - pgbackup:/backup
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --save 900 1 --maxmemory 2gb --maxmemory-policy allkeys-lru
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 2.5G
+
+  minio:
+    image: minio/minio
+    command: server /data --console-address ':9001'
+    volumes:
+      - miniodata:/data
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?required}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?required}
+      MINIO_BROWSER: "off"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  # Prometheus monitoring stack
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./config/prometheus-rules.yml:/etc/prometheus/rules.yml:ro
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=30d"
+      - "--web.console.libraries=/etc/prometheus/console_libraries"
+      - "--web.console.templates=/etc/prometheus/consoles"
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_INSTALL_PLUGINS: ""
+    volumes:
+      - ./config/grafana-dashboard.json:/etc/grafana/provisioning/dashboards/lumina.json:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    command:
+      - "--path.rootfs=/host"
+    volumes:
+      - /:/host:ro,rslave
+    ports:
+      - "9100:9100"
+    restart: unless-stopped
+
+  # §3c: Distributed tracing
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    command:
+      - "--config=/etc/jaeger/jaeger.yml"
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+      METRICS_STORAGE_TYPE: prometheus
+      PROMETHEUS_SERVER_URL: "http://prometheus:9090"
+    volumes:
+      - ./config/jaeger.yml:/etc/jaeger/jaeger.yml:ro
+      - jaeger_data:/data
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+      - "16686:16686"  # UI
+    restart: unless-stopped
+
+  # §3b: Centralized logging
+  loki:
+    image: grafana/loki:latest
+    volumes:
+      - ./config/loki.yml:/etc/loki/config.yml:ro
+      - loki_data:/data
+    command:
+      - "--config.file=/etc/loki/config.yml"
+    ports:
+      - "3100:3100"
+    restart: unless-stopped
+
+  promtail:
+    image: grafana/promtail:latest
+    volumes:
+      - ./config/promtail.yml:/etc/promtail/config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    command:
+      - "--config.file=/etc/promtail/config.yml"
+    restart: unless-stopped
+    depends_on:
+      - loki
+
+  # ─── Coturn TURN/STUN server (REALTIME.md §1.5) ─────
+  coturn:
+    image: coturn/coturn:4.6
+    network_mode: host
+    volumes:
+      - ./config/turnserver.conf:/etc/coturn/turnserver.conf:ro
+      - ./config/certs:/etc/lumina/certs:ro
+    environment:
+      TURN_REALM: ${DOMAIN:-lumina.io}
+      TURN_USER: ${TURN_USER:-lumina}
+      TURN_PASSWORD: ${TURN_PASSWORD:?required}
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  grafana_data:
+  jaeger_data:
+  loki_data:

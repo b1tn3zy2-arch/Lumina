@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lumina-push-relay
+  namespace: lumina
+  labels:
+    app: lumina-push-relay
+    tier: push
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lumina-push-relay
+  template:
+    metadata:
+      labels:
+        app: lumina-push-relay
+        tier: push
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: push-relay
+          image: ghcr.io/lumina-org/push-relay:latest
+          imagePullPolicy: Always
+          args: ["--push-relay-only"]
+          ports:
+            - containerPort: 8080
+              name: http
+          envFrom:
+            - configMapRef:
+                name: lumina-config
+          env:
+            - name: FCM_PROJECT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: lumina-secrets
+                  key: fcm-project-id
+            - name: FCM_CREDENTIALS
+              valueFrom:
+                secretKeyRef:
+                  name: lumina-secrets
+                  key: fcm-credentials
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"

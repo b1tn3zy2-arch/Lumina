@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lumina-server
+  namespace: lumina
+  labels:
+    app: lumina-server
+    tier: api
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: lumina-server
+  template:
+    metadata:
+      labels:
+        app: lumina-server
+        tier: api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: lumina-server
+          image: ghcr.io/lumina-org/server:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+              name: http
+            - containerPort: 9443
+              name: quic
+              protocol: UDP
+            - containerPort: 9444
+              name: ws
+            - containerPort: 9445
+              name: federation
+              protocol: UDP
+          envFrom:
+            - configMapRef:
+                name: lumina-config
+          env:
+            - name: LUMINA_S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: lumina-secrets
+                  key: s3-access-key
+            - name: LUMINA_S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: lumina-secrets
+                  key: s3-secret-key
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 15
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "1"
+          volumeMounts:
+            - name: tls
+              mountPath: /home/lumina/cert.pem
+              subPath: cert.pem
+              readOnly: true
+            - name: tls
+              mountPath: /home/lumina/key.pem
+              subPath: key.pem
+              readOnly: true
+            - name: data
+              mountPath: /home/lumina/data
+      volumes:
+        - name: tls
+          secret:
+            secretName: lumina-tls
+        - name: data
+          emptyDir: {}

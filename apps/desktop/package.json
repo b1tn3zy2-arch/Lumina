@@ -1,0 +1,9 @@
+{
+  "name": "lumina-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "npx serve ../src -p 1420 -s --no-clipboard",
+    "build": "echo 'static files - no build needed'"
+  }
+}

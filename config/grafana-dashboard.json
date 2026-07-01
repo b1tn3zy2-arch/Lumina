@@ -1,0 +1,131 @@
+{
+  "title": "Lumina Server Overview",
+  "version": 1,
+  "time": { "from": "now-1h", "to": "now" },
+  "timezone": "utc",
+  "panels": [
+    {
+      "title": "Request Rate (RPS)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(lumina_requests_total[5m])) by (endpoint)",
+          "legendFormat": "{{ endpoint }}"
+        }
+      ]
+    },
+    {
+      "title": "Latency (p50/p95/p99)",
+      "type": "heatmap",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(lumina_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(lumina_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(lumina_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p99"
+        }
+      ]
+    },
+    {
+      "title": "Error Rate",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(lumina_errors_total[5m])) / sum(rate(lumina_requests_total[5m]))"
+        }
+      ],
+      "unit": "percentunit",
+      "thresholds": [
+        { "value": 0.01, "color": "green" },
+        { "value": 0.05, "color": "yellow" },
+        { "value": 1.0, "color": "red" }
+      ]
+    },
+    {
+      "title": "Active Connections",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 4, "y": 8 },
+      "targets": [
+        {
+          "expr": "lumina_connections_active",
+          "legendFormat": "{{ transport }}"
+        }
+      ]
+    },
+    {
+      "title": "Message Queue Depth",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(lumina_queue_depth) by (priority)",
+          "legendFormat": "Priority {{ priority }}"
+        }
+      ]
+    },
+    {
+      "title": "Federation Traffic",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [
+        {
+          "expr": "rate(lumina_federation_messages_total[5m])",
+          "legendFormat": "{{ domain }}"
+        }
+      ]
+    },
+    {
+      "title": "Database Connections",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [
+        {
+          "expr": "pg_stat_database_numbackends{datname='lumina'}"
+        }
+      ],
+      "thresholds": [
+        { "value": 20, "color": "green" },
+        { "value": 40, "color": "yellow" },
+        { "value": 80, "color": "red" }
+      ],
+      "max": 80
+    },
+    {
+      "title": "System Resources",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 24 },
+      "targets": [
+        { "expr": "100 - (avg by(instance)(rate(node_cpu_seconds_total{mode='idle'}[5m])) * 100)", "legendFormat": "CPU" },
+        { "expr": "node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes", "legendFormat": "Memory used" }
+      ]
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "instance",
+        "type": "query",
+        "query": "label_values(lumina_requests_total, instance)"
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "name": "Deployments",
+        "type": "grafana_github",
+        "repository": "lumina/server",
+        "token": "${GITHUB_TOKEN}"
+      }
+    ]
+  }
+}

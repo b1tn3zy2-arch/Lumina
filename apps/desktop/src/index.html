@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lumina</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Connection bar -->
+    <div id="connection-bar" class="connection-bar disconnected">
+      <div class="connection-bar-inner">
+        <span class="connection-dot"></span>
+        <span id="connection-text">Disconnected</span>
+      </div>
+    </div>
+
+    <!-- Auth screen -->
+    <div id="auth-screen" class="screen active">
+      <div class="auth-brand">
+        <img src="horizontal-logo.png" alt="Lumina" class="auth-horizontal-logo" onerror="this.style.display='none'">
+        <p class="auth-tagline">Secure, private conversations.<br>Yours alone.</p>
+        <div class="auth-features">
+          <div class="auth-feature">
+            <div class="auth-feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div class="auth-feature-text">
+              <span class="auth-feature-label">End-to-End Encrypted</span>
+              <span class="auth-feature-desc">Messages are encrypted on your device</span>
+            </div>
+          </div>
+          <div class="auth-feature">
+            <div class="auth-feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </div>
+            <div class="auth-feature-text">
+              <span class="auth-feature-label">Zero Knowledge</span>
+              <span class="auth-feature-desc">We never see your messages or keys</span>
+            </div>
+          </div>
+          <div class="auth-feature">
+            <div class="auth-feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <div class="auth-feature-text">
+              <span class="auth-feature-label">Open Source</span>
+              <span class="auth-feature-desc">Auditable code, transparent protocol</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-panel">
+        <div class="auth-container">
+          <div id="auth-tabs" class="auth-tabs">
+            <button class="auth-tab active" data-tab="register">Create Account</button>
+            <button class="auth-tab" data-tab="login">Sign In</button>
+          </div>
+
+          <form id="register-form" class="auth-form">
+            <div class="auth-field">
+              <label class="auth-label" for="reg-username">Username</label>
+              <input type="text" id="reg-username" placeholder="Choose a username" required minlength="3" maxlength="32">
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="reg-seed">Seed Phrase</label>
+              <input type="password" id="reg-seed" placeholder="Your secret seed phrase" required>
+              <span class="auth-hint">Write this down — it cannot be recovered</span>
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="reg-device">Device Name</label>
+              <input type="text" id="reg-device" placeholder="e.g. Work Laptop" value="Desktop" required>
+            </div>
+            <button type="submit" id="register-btn" class="auth-submit">
+              <span class="btn-text">Create Account</span>
+              <span class="btn-spinner"></span>
+            </button>
+            <p id="register-error" class="error-msg"></p>
+          </form>
+
+          <form id="login-form" class="auth-form hidden">
+            <div class="auth-field">
+              <label class="auth-label" for="login-username">Username</label>
+              <input type="text" id="login-username" placeholder="Your username" required>
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="login-seed">Seed Phrase</label>
+              <input type="password" id="login-seed" placeholder="Your seed phrase" required>
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="login-device">Device Name</label>
+              <input type="text" id="login-device" placeholder="e.g. Work Laptop" value="Desktop" required>
+            </div>
+            <button type="submit" id="login-btn" class="auth-submit">
+              <span class="btn-text">Sign In</span>
+              <span class="btn-spinner"></span>
+            </button>
+            <p id="login-error" class="error-msg"></p>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main chat screen -->
+    <div id="main-screen" class="screen">
+      <!-- Sidebar (nav) -->
+      <nav id="sidebar-nav" class="sidebar-nav">
+        <div class="nav-profile" id="nav-profile">
+          <img src="logo.png" alt="Lumina" class="nav-logo" onerror="this.style.display='none'">
+          <div class="nav-user-info">
+            <span id="nav-username" class="nav-username">Loading...</span>
+            <span id="nav-user-status" class="nav-user-status">offline</span>
+          </div>
+        </div>
+
+        <div class="nav-items">
+          <button class="nav-item active" data-view="chats" title="Chats">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Chats</span>
+          </button>
+          <button class="nav-item" data-view="contacts" title="Contacts">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Contacts</span>
+          </button>
+          <button class="nav-item" data-view="devices" title="Devices" id="devices-btn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            <span>Devices</span>
+          </button>
+        </div>
+
+        <div class="nav-footer">
+          <button class="nav-item" id="theme-toggle" title="Toggle theme">
+            <svg class="theme-icon-light" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <svg class="theme-icon-dark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+          <button class="nav-item" id="logout-btn" title="Sign out">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Conversation list -->
+      <section id="conversation-panel" class="conversation-panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Messages</h2>
+          <div class="panel-actions">
+            <button id="new-chat-btn" class="panel-action-btn" title="New conversation">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="panel-search">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="search-input" placeholder="Search or start new chat..." autocomplete="off">
+        </div>
+        <div id="conversation-list" class="conversation-list">
+          <div class="empty-state">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>No conversations yet</span>
+            <small>Search a username above to start</small>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chat area -->
+      <main id="chat-area" class="chat-area">
+        <div id="chat-placeholder" class="chat-placeholder">
+          <div class="placeholder-content">
+            <img src="logo.png" alt="Lumina" class="placeholder-logo" onerror="this.style.display='none'">
+            <h2>Welcome to Lumina</h2>
+            <p>Select a conversation to start messaging</p>
+          </div>
+        </div>
+
+        <div id="chat-view" class="chat-view hidden">
+          <div class="chat-header" id="chat-header">
+            <div class="chat-header-left">
+              <div class="chat-avatar" id="chat-avatar">?</div>
+              <div class="chat-header-info">
+                <h3 id="chat-partner-name" class="chat-partner-name">Unknown</h3>
+                <span id="chat-partner-status" class="chat-partner-status">offline</span>
+              </div>
+            </div>
+            <div class="chat-header-right">
+              <span id="chat-partner-key" class="key-badge" title="Safety number"></span>
+            </div>
+          </div>
+
+          <div id="message-list" class="message-list">
+            <!-- Messages -->
+          </div>
+
+          <div class="message-input-area">
+            <div class="input-wrapper">
+              <input type="text" id="message-input" placeholder="Type a message..." disabled autocomplete="off">
+              <button id="send-btn" class="send-btn" disabled>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Device management modal -->
+  <div id="device-modal" class="modal hidden">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Devices</h2>
+        <button id="device-modal-close" class="modal-close-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="device-list" class="device-list">
+        <div class="empty-state">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification toast container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

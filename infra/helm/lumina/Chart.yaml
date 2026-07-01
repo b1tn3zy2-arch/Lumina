@@ -1,0 +1,20 @@
+# Lumina Server — Helm Chart
+# Phase 2: Kubernetes deployment
+
+apiVersion: v2
+name: lumina
+description: Lumina — encrypted messaging server
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+icon: https://lumina.io/logo.png
+sources:
+  - https://github.com/lumina/server
+maintainers:
+  - name: Lumina Core Team
+    email: core@lumina.io
+keywords:
+  - messaging
+  - e2ee
+  - signal-protocol
+  - rust

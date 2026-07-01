@@ -1,0 +1,64 @@
+[workspace]
+resolver = "2"
+members = [
+    "libs/core",
+    "apps/server",
+    "apps/desktop/src-tauri",
+    "apps/web",
+    "apps/push-relay",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+
+[workspace.dependencies]
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+prost = "0.13"
+
+# Crypto
+ed25519-dalek = { version = "2", features = ["zeroize"] }
+x25519-dalek = { version = "2", features = ["static_secrets", "zeroize"] }
+chacha20poly1305 = "0.10"
+hkdf = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+rand = "0.8"
+zeroize = { version = "1", features = ["serde", "alloc"] }
+pasetors = { version = "0.7", features = ["v4"] }
+
+# Database
+sqlx = { version = "0.8", features = ["runtime-tokio", "postgres", "uuid", "chrono"] }
+
+# Redis
+redis = { version = "0.27", features = ["tokio-comp", "connection-manager"] }
+
+# Web
+axum = { version = "0.8", features = ["macros", "ws"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "trace", "limit", "auth"] }
+futures-util = "0.3"
+
+# Async traits
+async-trait = "0.1"
+
+# Big integer arithmetic (BLS12-381 scalar field)
+num-bigint = { version = "0.4", features = ["rand"] }
+
+# Rate limiting
+governor = { version = "0.7" }
+
+# Utilities
+uuid = { version = "1", features = ["v7", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+prometheus = { version = "0.14", features = ["process"] }

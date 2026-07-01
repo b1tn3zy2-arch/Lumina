@@ -1,0 +1,59 @@
+[package]
+name = "lumina-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# Crypto
+ed25519-dalek.workspace = true
+x25519-dalek.workspace = true
+chacha20poly1305.workspace = true
+hkdf.workspace = true
+sha2.workspace = true
+rand.workspace = true
+zeroize.workspace = true
+
+# Protocol
+prost.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+# Storage
+rusqlite = { version = "0.31", features = ["bundled"] }
+
+# Memory protection
+memsec = "0.7"
+
+# Big integer arithmetic (BLS12-381 scalar field)
+num-bigint.workspace = true
+
+# BIP39 / seed phrase
+bip39 = { version = "2", default-features = false, features = ["rand"] }
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+hmac = "0.12"
+
+# Utilities
+uuid.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+hex = "0.4"
+
+[dev-dependencies]
+criterion = { version = "0.5", features = ["html_reports"] }
+
+[[bench]]
+name = "crypto_bench"
+harness = false
+
+[[bench]]
+name = "protocol_bench"
+harness = false
+
+[build-dependencies]
+prost-build = "0.13"
+protoc-bin-vendored = "3.2"
+
+[lib]
+name = "lumina_core"
+path = "src/lib.rs"

@@ -1,0 +1,110 @@
+# Lumina Server — Staging Docker Compose
+# Production-like but smaller resources + all feature flags ON
+#
+# Usage:
+#   docker compose -f docker-compose.staging.yml --env-file .env.staging up -d
+
+volumes:
+  staging_pgdata:
+  staging_redisdata:
+  staging_miniodata:
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "9443:9443"
+      - "9444:9444"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    restart: unless-stopped
+
+  lumina-server:
+    image: ghcr.io/lumina/server:staging
+    pull_policy: always
+    ports:
+      - "8080:8080"
+    environment:
+      LUMINA_DOMAIN: ${DOMAIN:-staging.lumina.io}
+      LUMINA_DB_URL: postgres://lumina:${DB_PASS}@postgres:5432/lumina_staging
+      LUMINA_REDIS_URL: redis://redis:6379
+      LUMINA_S3_ENDPOINT: http://minio:9000
+      LUMINA_S3_BUCKET: lumina-staging
+      LUMINA_S3_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      LUMINA_S3_SECRET_KEY: ${MINIO_SECRET_KEY}
+      LUMINA_TLS_ENABLED: "1"
+      LUMINA_PUSH_RELAY_ENABLED: "1"
+      LUMINA_FEDERATION_ENABLED: "1"
+      LUMINA_PQ_ENABLED: "1"  # all feature flags ON
+      LUMINA_FEDERATION_V2: "1"
+      LUMINA_SEALED_SENDER: "1"
+      RUST_LOG: debug,lumina_server=debug
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          cpus: "1"
+          memory: 1G
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  postgres:
+    image: postgres:16-alpine
+    volumes:
+      - staging_pgdata:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+    environment:
+      POSTGRES_DB: lumina_staging
+      POSTGRES_USER: lumina
+      POSTGRES_PASSWORD: ${DB_PASS}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lumina -d lumina_staging"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - staging_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio
+    command: server /data --console-address ':9001'
+    volumes:
+      - staging_miniodata:/data
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  caddy_data:

@@ -1,0 +1,27 @@
+# Jaeger — distributed tracing configuration
+# Used with docker-compose.prod.yml (jaeger service)
+
+collector:
+  otlp:
+    grpc:
+      endpoint: "0.0.0.0:4317"
+    http:
+      endpoint: "0.0.0.0:4318"
+
+storage:
+  type: badger
+  badger:
+    directory: /data/badger
+
+sampling:
+  strategies:
+    default_strategy:
+      type: probabilistic
+      param: 0.01  # 1% sampling in production
+    strategies:
+      - service: lumina-server
+        type: probabilistic
+        param: 0.1  # 10% for server
+      - service: lumina-push-relay
+        type: probabilistic
+        param: 0.05  # 5% for push relay

@@ -1,0 +1,50 @@
+# Dependabot configuration — automatic dependency updates
+version: 2
+updates:
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Europe/Moscow"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "auto-merge"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      rust-deps:
+        patterns:
+          - "tokio*"
+          - "axum*"
+          - "tower*"
+          - "serde*"
+          - "sqlx*"
+      crypto-deps:
+        patterns:
+          - "ed25519*"
+          - "x25519*"
+          - "chacha20*"
+          - "hkdf"
+          - "sha2"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    labels:
+      - "dependencies"
+      - "ci"
+
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    labels:
+      - "dependencies"
+      - "docker"

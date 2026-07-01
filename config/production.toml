@@ -1,0 +1,63 @@
+# Lumina Server — Production Configuration
+# Loaded via environment variables (see config.rs)
+
+[server]
+domain = "lumina.io"
+host = "0.0.0.0"
+http_port = 8080
+quic_port = 9443
+ws_fallback_port = 9444
+federation_port = 9443
+
+[database]
+url = "postgres://lumina:${DB_PASS}@postgres:5432/lumina"
+pool_size = 20
+max_connections = 50
+migrate_on_start = true
+
+[redis]
+url = "redis://redis:6379"
+pool_size = 10
+default_ttl_seconds = 86400
+
+[s3]
+endpoint = "http://minio:9000"
+bucket = "lumina-media"
+access_key = "${MINIO_ACCESS_KEY}"
+secret_key = "${MINIO_SECRET_KEY}"
+region = "eu-central-1"
+path_style = true
+
+[tls]
+enabled = true
+cert_path = "/etc/lumina/certs/cert.pem"
+key_path = "/etc/lumina/certs/key.pem"
+
+[log]
+access_log_path = "/var/log/lumina/access.log"
+error_log_path = "/var/log/lumina/error.log"
+access_log_retention_days = 7
+error_log_retention_days = 30
+
+[crypto]
+signed_pre_key_rotation_days = 7
+otpk_threshold = 10
+otpk_pool_size = 100
+pq_enabled = false
+
+[federation]
+enabled = true
+trust_on_first_use = true
+max_connections_per_domain = 1
+message_ttl_seconds = 86400
+
+[push]
+fcm_enabled = true
+apns_enabled = true
+batch_interval_ms = 500
+urgent_batch_interval_ms = 100
+
+[limits]
+default_rate_per_second = 100
+auth_rate_per_minute = 5
+media_upload_per_hour_mb = 100

@@ -1,0 +1,39 @@
+# Rust
+target/
+Cargo.lock
+**/*.rs.bk
+
+# Rust analysis
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# Build artifacts
+apps/desktop/src-tauri/target/
+apps/web/dist/
+apps/web/pkg/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Docker
+infra/docker/data/
+infra/docker/pgdata/
+infra/docker/redisdata/
+infra/docker/miniodata/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~

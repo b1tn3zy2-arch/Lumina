@@ -1,0 +1,64 @@
+# Lumina — Caddy reverse proxy configuration
+# Phase 1: Single server deployment
+
+api.lumina.io {
+    # API server
+    reverse_proxy lumina-server:8080
+
+    # WebSocket fallback
+    reverse_proxy /ws/* lumina-server:9444
+
+    # Security headers
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+        Permissions-Policy "camera=(), microphone=()"
+        Content-Security-Policy "default-src 'self'; img-src 'self' data:; connect-src 'self' https://api.lumina.io wss://api.lumina.io"
+    }
+
+    # Enable HTTP/3 (QUIC)
+    protocol {
+        quic
+    }
+}
+
+wt.lumina.io {
+    # WebTransport (QUIC) — passthrough to native QUIC listener
+    reverse_proxy lumina-server:9443
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    }
+}
+
+push.lumina.io {
+    # Push relay service
+    reverse_proxy lumina-push-relay:9445
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    }
+}
+
+# Federation endpoint — mTLS handled at application level
+federation.lumina.io {
+    reverse_proxy lumina-server:9443
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    }
+}
+
+# Prometheus metrics — internal only
+metrics.lumina.io {
+    reverse_proxy lumina-server:8080
+
+    # IP allowlist
+    @internal remote_ip 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+    handle @internal {
+        reverse_proxy /metrics lumina-server:8080
+    }
+    respond 403
+}

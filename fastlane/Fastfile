@@ -1,0 +1,135 @@
+# Lumina — Fastlane configuration
+# iOS and Android CI/CD automation
+#
+# Usage:
+#   fastlane ios beta
+#   fastlane android beta
+
+default_platform(:ios)
+
+platform :ios do
+  desc "Build and upload iOS beta to TestFlight"
+  lane :beta do
+    increment_build_number(
+      build_number: app_store_build_number + 1
+    )
+
+    build_app(
+      scheme: "Lumina",
+      workspace: "Lumina.xcworkspace",
+      export_method: "app-store",
+      configuration: "Release",
+      xcargs: "SWIFT_OPTIMIZATION_LEVEL='-O'"
+    )
+
+    upload_to_testflight(
+      skip_waiting_for_build_processing: true,
+      distribute_external: false,
+      groups: ["Beta Testers"]
+    )
+
+    set_github_release(
+      repository: "lumina/lumina-ios",
+      tag_name: "ios-v#{get_version_number}",
+      description: "iOS beta build #{get_build_number}"
+    )
+  end
+
+  desc "Submit iOS release to App Store"
+  lane :release do
+    ensure_git_branch(branch: "main")
+    ensure_git_status_clean
+
+    increment_build_number(
+      build_number: app_store_build_number + 1
+    )
+
+    build_app(
+      scheme: "Lumina",
+      workspace: "Lumina.xcworkspace",
+      export_method: "app-store"
+    )
+
+    upload_to_app_store(
+      force: false,
+      submit_for_review: true,
+      release_on_approval: true,
+      phased_release: true
+    )
+
+    add_git_tag(tag: "ios-v#{get_version_number}")
+  end
+
+  desc "Run iOS tests"
+  lane :tests do
+    run_tests(
+      scheme: "Lumina",
+      workspace: "Lumina.xcworkspace",
+      devices: ["iPhone 15"],
+      code_coverage: true
+    )
+  end
+end
+
+platform :android do
+  desc "Build and upload Android beta to Play Console"
+  lane :beta do
+    gradle(
+      task: "assembleRelease",
+      build_type: "Release",
+      properties: {
+        "android.injected.signing.store.file" => ENV["KEYSTORE_FILE"],
+        "android.injected.signing.store.password" => ENV["KEYSTORE_PASSWORD"],
+        "android.injected.signing.key.alias" => ENV["KEY_ALIAS"],
+        "android.injected.signing.key.password" => ENV["KEY_PASSWORD"]
+      }
+    )
+
+    upload_to_play_store(
+      track: "internal",
+      release_status: "completed",
+      skip_upload_apk: false,
+      skip_upload_aab: false
+    )
+
+    set_github_release(
+      repository: "lumina/lumina-android",
+      tag_name: "android-v#{get_version_name}",
+      description: "Android beta build #{get_version_name}"
+    )
+  end
+
+  desc "Submit Android release (staged rollout)"
+  lane :release do
+    ensure_git_branch(branch: "main")
+    ensure_git_status_clean
+
+    gradle(
+      task: "bundleRelease",
+      build_type: "Release"
+    )
+
+    upload_to_play_store(
+      track: "production",
+      rollout: "0.01",  # 1% staged rollout
+      release_status: "completed",
+      skip_upload_apk: true,
+      skip_upload_aab: false
+    )
+
+    add_git_tag(tag: "android-v#{get_version_name}")
+  end
+
+  desc "Run Android tests"
+  lane :tests do
+    gradle(task: "testDebugUnitTest")
+    gradle(task: "connectedDebugAndroidTest")
+  end
+end
+
+platform :desktop do
+  desc "Build desktop app for all platforms"
+  lane :build do
+    sh "cargo tauri build --bundles dmg,msi,AppImage"
+  end
+end

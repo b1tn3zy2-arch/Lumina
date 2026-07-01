@@ -1,0 +1,39 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "lumina.fullname" . }}
+  labels:
+    {{- include "lumina.labels" . | nindent 4 }}
+  annotations:
+    {{- toYaml .Values.ingress.annotations | nindent 4 }}
+spec:
+  {{- if .Values.ingress.tls }}
+  tls:
+    - hosts:
+        - api.{{ .Values.domain }}
+        - wt.{{ .Values.domain }}
+      secretName: {{ include "lumina.fullname" . }}-tls
+  {{- end }}
+  rules:
+    - host: api.{{ .Values.domain }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "lumina.fullname" . }}-server
+                port:
+                  number: {{ .Values.ports.http }}
+    - host: wt.{{ .Values.domain }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "lumina.fullname" . }}-server
+                port:
+                  number: {{ .Values.ports.quic }}
+{{- end }}
