@@ -31,7 +31,7 @@ num-bigint.workspace = true
 # BIP39 / seed phrase
 bip39 = { version = "2", default-features = false, features = ["rand"] }
 pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
-hmac = "0.12"
+hmac = "0.13"
 
 # Utilities
 uuid.workspace = true
