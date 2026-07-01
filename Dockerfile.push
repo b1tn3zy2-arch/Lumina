@@ -1,5 +1,5 @@
 # Stage 1: Build
-FROM rust:1.85-slim-bookworm AS builder
+FROM rust:1.96-slim-bookworm AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config \
