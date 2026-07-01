@@ -145,7 +145,7 @@ jobs:
         run: cargo tarpaulin --workspace --out Xml --exclude-files "tests/*" "desktop/*"
 
       - name: Upload to Codecov
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v7
         with:
           file: cobertura.xml
           fail_ci_if_error: false
